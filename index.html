@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe – AI Robot </title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        min-height: 100vh;
+
+        /* 🖤 BLACK BACKGROUND */
+        background: radial-gradient(circle at top, #0f2027, #000000 70%);
+
+
+
+
+
+        color: white;
+        text-align: center;
+        overflow-x: hidden;
+    }
+
+    h1 {
+        margin-top: 20px;
+        text-shadow: 2px 2px 6px cyan;
+    }
+
+    /* 📊 SCOREBOARD */
+    .scoreboard {
+        display: flex;
+        justify-content: center;
+        gap: 25px;
+        margin-top: 10px;
+        font-size: 18px;
+    }
+
+    .score {
+        background: rgba(255,255,255,0.1);
+        padding: 10px 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px cyan;
+    }
+
+    /* 🤖 ANIMATED ROBOT */
+    .robot {
+        position: fixed;
+        bottom: 40px;
+        right: 30px;
+        width: 220px;
+        animation: floatRobot 3s ease-in-out infinite;
+        filter: drop-shadow(0 0 25px cyan);
+        z-index: 0;
+    }
+
+    @keyframes floatRobot {
+        0% { transform: translateY(0); }
+        50% { transform: translateY(-20px); }
+        100% { transform: translateY(0); }
+    }
+
+    .game {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* 🎮 GAME BOARD */
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 110px);
+        gap: 10px;
+        justify-content: center;
+        margin: 25px auto;
+    }
+
+    .cell {
+        width: 110px;
+        height: 110px;
+        font-size: 40px;
+        background: #ffffff;
+        color: #000000;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    .cell:hover {
+        background: #dcdcdc;
+    }
+
+    .win {
+        background: #00ff7f !important;
+        color: black;
+    }
+
+    #status {
+        font-size: 18px;
+        margin-top: 10px;
+        text-shadow: 1px 1px 4px cyan;
+    }
+
+    button {
+        margin: 10px;
+        padding: 10px 25px;
+        font-size: 16px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+        background: cyan;
+        color: black;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #00e5ff;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="game">
+    <h1>🤖 Tic Tac Toe – Human vs AI</h1>
+
+    <!-- SCOREBOARD -->
+    <div class="scoreboard">
+        <div class="score">Human (X): <span id="humanScore">0</span></div>
+        <div class="score">AI (O): <span id="aiScore">0</span></div>
+        <div class="score">Draws: <span id="drawScore">0</span></div>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <p id="status"></p>
+
+    <button onclick="restartGame()">Restart Game</button>
+</div>
+
+<!-- 🤖 ROBOT IMAGE -->
+<img src="robot.png" class="robot" alt="AI Robot">
+
+<script>
+    const human = "X";
+    const ai = "O";
+
+    let board = Array(9).fill("");
+
+    let humanScore = 0;
+    let aiScore = 0;
+    let drawScore = 0;
+
+    const boardDiv = document.getElementById("board");
+    const statusText = document.getElementById("status");
+
+    const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    function createBoard() {
+        boardDiv.innerHTML = "";
+        board.forEach((cell, i) => {
+            const div = document.createElement("div");
+            div.className = "cell";
+            div.innerText = cell;
+            div.onclick = () => humanMove(i);
+            boardDiv.appendChild(div);
+        });
+    }
+
+    function humanMove(index) {
+        if (board[index] !== "" || checkGameOver()) return;
+
+        board[index] = human;
+        createBoard();
+
+        if (!checkGameOver()) {
+            setTimeout(aiMove, 300);
+        }
+    }
+
+    function aiMove() {
+        let bestScore = -Infinity;
+        let move;
+
+        board.forEach((cell, index) => {
+            if (cell === "") {
+                board[index] = ai;
+                let score = minimax(board, 0, false, -Infinity, Infinity);
+                board[index] = "";
+                if (score > bestScore) {
+                    bestScore = score;
+                    move = index;
+                }
+            }
+        });
+
+        board[move] = ai;
+        createBoard();
+        checkGameOver();
+    }
+
+    function minimax(boardState, depth, isMax, alpha, beta) {
+        let result = evaluate(boardState);
+        if (result !== null) return result - depth;
+
+        if (isMax) {
+            let best = -Infinity;
+            for (let i = 0; i < 9; i++) {
+                if (boardState[i] === "") {
+                    boardState[i] = ai;
+                    best = Math.max(best, minimax(boardState, depth+1, false, alpha, beta));
+                    boardState[i] = "";
+                    alpha = Math.max(alpha, best);
+                    if (beta <= alpha) break;
+                }
+            }
+            return best;
+        } else {
+            let best = Infinity;
+            for (let i = 0; i < 9; i++) {
+                if (boardState[i] === "") {
+                    boardState[i] = human;
+                    best = Math.min(best, minimax(boardState, depth+1, true, alpha, beta));
+                    boardState[i] = "";
+                    beta = Math.min(beta, best);
+                    if (beta <= alpha) break;
+                }
+            }
+            return best;
+        }
+    }
+
+    function evaluate(b) {
+        for (let p of winPatterns) {
+            let [a,b1,c] = p;
+            if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
+                return b[a] === ai ? 10 : -10;
+            }
+        }
+        if (!b.includes("")) return 0;
+        return null;
+    }
+
+    function checkGameOver() {
+        for (let p of winPatterns) {
+            let [a,b,c] = p;
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                highlightWin(p);
+                if (board[a] === ai) {
+                    aiScore++;
+                    document.getElementById("aiScore").innerText = aiScore;
+                    statusText.innerText = "AI Wins!";
+                } else {
+                    humanScore++;
+                    document.getElementById("humanScore").innerText = humanScore;
+                    statusText.innerText = "You Win!";
+                }
+                return true;
+            }
+        }
+
+        if (!board.includes("")) {
+            drawScore++;
+            document.getElementById("drawScore").innerText = drawScore;
+            statusText.innerText = "Draw!";
+            return true;
+        }
+        return false;
+    }
+
+    function highlightWin(pattern) {
+        const cells = document.getElementsByClassName("cell");
+        pattern.forEach(i => cells[i].classList.add("win"));
+    }
+
+    function restartGame() {
+        board = Array(9).fill("");
+        statusText.innerText = "";
+        createBoard();
+    }
+
+    createBoard();
+</script>
+
+</body>
+</html>
